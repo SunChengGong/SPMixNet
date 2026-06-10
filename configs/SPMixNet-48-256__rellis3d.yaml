@@ -1,0 +1,58 @@
+spmixnet: # Architecture of the backbone
+  nb_channels: 256  # Define F = the feature size = width of the SPMixNet
+  depth: 48         # Define L = the depth on the network
+  fov_xyz:          # Define the FOV in meters
+    - - -50 # min value on x-axis: -50 m
+      - -50 # min value on y-axis: -50 m
+      - -3  # min value on z-axis: -3 m
+    - - 50  # max value on x-axis: 50 m
+      - 50  # max value on y-axis: 50 m
+      - 3   # max value on z-axis: 3 m
+  dim_proj:         # Define the sequence of projection (which is then repeated sequentially until \ell = L)
+    - 2  # Project along the z axis at \ell = 1 (and then the same at all layer)
+    - 1  # At \ell = 2, project along y
+    - 0  # At \ell = 3, project along x
+  grids_size:       # Define here the size of the 2D grids
+    - [256, 256]    
+    - [256, 256]    
+    - [256, 256]    
+  drop: 0.2
+
+classif: # Architecture of the classifcation layer, after SPMixNet
+  nb_class: 15      # Number of classes on RELLIS-3D (after removing the ignore class)
+
+embedding: # Architecture of the embedding layer, before SPMixNet
+  input_feat:       # List of features on each point
+    - "intensity"
+    - "xyz"
+    - "radius"
+  size_input: 5     # Input feature size on each point
+  neighbors: 16     # Neighborhood for embedding layer
+  voxel_size: 0.1   # Voxel size for downsampling point cloud in pre-processing
+
+dataloader:
+  batch_size: 2  # Increased from 1, use gradient accumulation if OOM
+  num_workers: 6
+  max_points: 18000  # Balanced between memory and performance
+  gradient_accumulation_steps: 2  # Effective batch size = 2 * 2 = 4
+
+augmentations:
+  rotation: 
+    - [2, 6]
+  flip_xy: true  # Enable flip augmentation for better generalization
+  scale:
+    - [4, 5, 6, 7]
+    - 0.1
+  instance_cutmix: False # RELLIS-3D may not support instance cutmix
+
+loss:
+  lovasz: 1.0
+
+optim:
+  lr: 0.0008  # Slightly reduced for more stable training
+  weight_decay: 0.003
+
+scheduler:
+  min_lr: 0.00001
+  max_epoch: 100
+  epoch_warmup: 8  # Longer warmup for better stability
